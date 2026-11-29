@@ -9,8 +9,18 @@
             <h1 class="text-2xl font-bold text-indigo-950 mt-2">Tambah Merch Anime</h1>
         </div>
 
-        <form action="{{ route('products.store') }}" method="POST" class="space-y-4">
+        <form action="{{ route('products.store') }}" method="POST" class="space-y-4" enctype="multipart/form-data">
             @csrf
+
+            <div>
+                <label for="gambar" class="block text-sm font-medium mb-1">Foto Produk Merch (Opsional)</label>
+                <input type="file" name="gambar" id="gambar" accept="image/jpg,image/jpeg,image/png,image/webp"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-900 hover:file:bg-indigo-100">
+                <p class="mt-1 text-xs text-slate-500">Format JPG, JPEG, PNG, atau WEBP (maks. 2 MB).</p>
+                @error('gambar')
+                    <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                @enderror
+            </div>
 
             <div>
                 <label for="nama_produk" class="block text-sm font-medium mb-1">Nama Produk</label>

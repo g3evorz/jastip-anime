@@ -17,17 +17,29 @@
         @endif
     </div>
 
-    <form action="{{ route('products.index') }}" method="GET" class="mb-6 flex gap-2">
+    <form action="{{ route('products.index') }}" method="GET" class="mb-6 flex flex-col sm:flex-row gap-2">
         <input type="text" name="search" value="{{ $search }}"
                placeholder="Cari Nendoroid, Frieren, Jujutsu Kaisen, Acrylic..."
                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm focus:border-indigo-600 focus:outline-none">
+
+        <select name="jenis"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">
+            <option value="">Semua Jenis</option>
+            @foreach ($jenisList as $itemJenis)
+                <option value="{{ $itemJenis }}" {{ $jenis === $itemJenis ? 'selected' : '' }}>
+                    {{ $itemJenis }}
+                </option>
+            @endforeach
+        </select>
+
         <button type="submit"
                 class="rounded-lg bg-indigo-900 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-800 cursor-pointer">
             Cari
         </button>
-        @if ($search)
+
+        @if ($search || $jenis)
             <a href="{{ route('products.index') }}"
-               class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 flex items-center">
+               class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 flex items-center justify-center">
                 Reset
             </a>
         @endif
@@ -37,6 +49,15 @@
         @forelse ($products as $product)
             <div class="rounded-xl bg-white p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
                 <div>
+                    @if ($product->gambar_url)
+                        <img src="{{ $product->gambar_url }}" alt="{{ $product->nama_produk }}"
+                             class="w-full h-48 object-cover rounded-lg mb-4 bg-slate-100">
+                    @else
+                        <div class="w-full h-48 rounded-lg mb-4 bg-slate-100 flex items-center justify-center text-xs text-slate-400">
+                            Tidak ada foto merch
+                        </div>
+                    @endif
+
                     <div class="flex items-center justify-between gap-2 text-xs mb-2">
                         <span class="rounded-full bg-indigo-50 px-2.5 py-1 font-medium text-indigo-800">
                             {{ $product->judul_anime }}

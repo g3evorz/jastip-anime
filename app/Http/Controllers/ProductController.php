@@ -3,28 +3,39 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreProductRequest;
+use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
     public function index(Request $request)
     {
         $search = $request->query('search');
+        $jenis = $request->query('jenis');
+
+        $jenisList = Product::select('jenis_merch')
+            ->distinct()
+            ->orderBy('jenis_merch')
+            ->pluck('jenis_merch');
 
         $products = Product::with('seller')
             ->when($search, function ($query, $keyword) {
                 $query->where(function ($q) use ($keyword) {
-                    $q->where('nama_produk', 'ilike', "%{$keyword}%")
-                        ->orWhere('judul_anime', 'ilike', "%{$keyword}%")
-                        ->orWhere('jenis_merch', 'ilike', "%{$keyword}%");
+                    $q->whereLike('nama_produk', "%{$keyword}%")
+                        ->orWhereLike('judul_anime', "%{$keyword}%")
+                        ->orWhereLike('jenis_merch', "%{$keyword}%");
                 });
+            })
+            ->when($jenis, function ($query, $jenisMerch) {
+                $query->where('jenis_merch', $jenisMerch);
             })
             ->latest()
             ->paginate(9)
             ->appends($request->query());
 
-        return view('products.index', compact('products', 'search'));
+        return view('products.index', compact('products', 'search', 'jenis', 'jenisList'));
     }
 
     public function create()
@@ -35,6 +46,10 @@ class ProductController extends Controller
     public function store(StoreProductRequest $request)
     {
         $validated = $request->validated();
+
+        if ($request->hasFile('gambar')) {
+            $validated['gambar'] = $request->file('gambar')->store('products', 'public');
+        }
 
         Product::create([
             ...$validated,
@@ -51,5 +66,51 @@ class ProductController extends Controller
         $product = Product::with('seller')->findOrFail($id);
 
         return view('products.show', compact('product'));
+    }
+
+    public function edit(string $id)
+    {
+        $product = Product::findOrFail($id);
+
+        return view('products.edit', compact('product'));
+    }
+
+    public function update(UpdateProductRequest $request, string $id)
+    {
+        $product = Product::findOrFail($id);
+        $validated = $request->validated();
+
+        if ($request->hasFile('gambar')) {
+            if ($product->gambar && Storage::disk('public')->exists($product->gambar)) {
+                Storage::disk('public')->delete($product->gambar);
+            }
+            $validated['gambar'] = $request->file('gambar')->store('products', 'public');
+        }
+
+        $product->update($validated);
+
+        return redirect()
+            ->route('products.show', $product->id)
+            ->with('success', "Merch \"{$product->nama_produk}\" berhasil diperbarui.");
+    }
+
+    public function destroy(string $id)
+    {
+        $product = Product::withCount('orderItems')->findOrFail($id);
+
+        if ($product->order_items_count > 0) {
+            return back()->with('error', 'Produk tidak bisa dihapus karena sudah tercatat pada riwayat pesanan.');
+        }
+
+        if ($product->gambar && Storage::disk('public')->exists($product->gambar)) {
+            Storage::disk('public')->delete($product->gambar);
+        }
+
+        $nama = $product->nama_produk;
+        $product->delete();
+
+        return redirect()
+            ->route('products.index')
+            ->with('success', "Merch \"{$nama}\" berhasil dihapus.");
     }
 }

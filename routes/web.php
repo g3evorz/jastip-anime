@@ -14,21 +14,23 @@ Route::middleware(['auth'])->group(function () {
         return redirect()->route('products.index');
     })->name('home');
 
-    // Katalog & detail produk (bisa diakses user login)
     Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 
-    // Khusus penjual: tambah produk & terima pembelian
     Route::middleware(['role:penjual'])->group(function () {
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{id}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('/products/{id}', [ProductController::class, 'update'])->name('products.update');
+        Route::delete('/products/{id}', [ProductController::class, 'destroy'])->name('products.destroy');
+
         Route::patch('/orders/{id}/terima', [OrderController::class, 'terima'])->name('orders.terima');
+        Route::patch('/orders/{id}/tolak', [OrderController::class, 'tolak'])->name('orders.tolak');
     });
 
-    // Detail produk (diletakkan setelah /products/create agar "create" tidak dianggap {id})
     Route::get('/products/{id}', [ProductController::class, 'show'])->name('products.show');
 
-    // Pesanan & beli produk
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{id}', [OrderController::class, 'show'])->name('orders.show');
     Route::post('/products/{productId}/orders', [OrderController::class, 'store'])
         ->middleware(['role:pembeli'])
         ->name('orders.store');

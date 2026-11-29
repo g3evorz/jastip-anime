@@ -19,9 +19,7 @@
                     <th class="py-3 px-4">Total</th>
                     <th class="py-3 px-4">Alamat / Catatan</th>
                     <th class="py-3 px-4">Status</th>
-                    @if (auth()->user()->role === 'penjual')
-                        <th class="py-3 px-4">Aksi</th>
-                    @endif
+                    <th class="py-3 px-4">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -48,28 +46,49 @@
                                 {{ ucfirst($order->status) }}
                             </span>
                         </td>
-                        @if (auth()->user()->role === 'penjual')
-                            <td class="py-3 px-4">
-                                @if ($order->status === 'menunggu')
+                        <td class="py-3 px-4">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a href="{{ route('orders.show', $order->id) }}"
+                                   class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                                    Detail
+                                </a>
+
+                                @if (auth()->user()->role === 'penjual' && $order->status === 'menunggu')
                                     <form action="{{ route('orders.terima', $order->id) }}" method="POST">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit"
                                                 class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer">
-                                            Terima Pembelian
+                                            Terima
                                         </button>
                                     </form>
-                                @else
+
+                                    <form action="{{ route('orders.tolak', $order->id) }}" method="POST"
+                                          onsubmit="return confirm('Tolak pesanan ini dan kembalikan stok?');">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit"
+                                                class="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer">
+                                            Tolak
+                                        </button>
+                                    </form>
+                                @elseif ($order->status === 'diterima' && $order->diterima_pada)
                                     <span class="text-xs text-slate-400">
-                                        Diterima {{ $order->diterima_pada ? \Carbon\Carbon::parse($order->diterima_pada)->format('d/m/Y H:i') : '' }}
+                                        Diterima {{ \Carbon\Carbon::parse($order->diterima_pada)->format('d/m/Y H:i') }}
+                                    </span>
+                                @elseif ($order->status === 'ditolak')
+                                    <span class="text-xs text-rose-500">
+                                        Ditolak
                                     </span>
                                 @endif
-                            </td>
-                        @endif
+                            </div>
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="py-6 px-4 text-center text-slate-500">Belum ada transaksi pesanan.</td>
+                        <td colspan="{{ auth()->user()->role === 'penjual' ? 7 : 6 }}" class="py-6 px-4 text-center text-slate-500">
+                            Belum ada transaksi pesanan.
+                        </td>
                     </tr>
                 @endforelse
             </tbody>
