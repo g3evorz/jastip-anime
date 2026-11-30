@@ -2,13 +2,16 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Product;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateProductRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->role === 'penjual';
+        $product = Product::find($this->route('id'));
+
+        return $product && $this->user()?->can('update', $product);
     }
 
     public function rules(): array

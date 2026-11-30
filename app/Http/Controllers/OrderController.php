@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class OrderController extends Controller
 {
@@ -18,6 +19,11 @@ class OrderController extends Controller
             ->when($user->role === 'pembeli', function ($query) use ($user) {
                 $query->where('buyer_id', $user->id);
             })
+            ->when($user->role === 'penjual', function ($query) use ($user) {
+                $query->whereHas('orderItems.product', function ($q) use ($user) {
+                    $q->where('seller_id', $user->id);
+                });
+            })
             ->latest()
             ->paginate(10);
 
@@ -26,12 +32,8 @@ class OrderController extends Controller
 
     public function show(Request $request, string $id)
     {
-        $user = $request->user();
         $order = Order::with(['buyer', 'orderItems.product'])->findOrFail($id);
-
-        if ($user->role === 'pembeli' && $order->buyer_id !== $user->id) {
-            abort(403, 'Anda tidak berhak melihat pesanan ini.');
-        }
+        Gate::authorize('view', $order);
 
         return view('orders.show', compact('order'));
     }
@@ -39,14 +41,15 @@ class OrderController extends Controller
     public function store(StoreOrderRequest $request, string $productId)
     {
         $validated = $request->validated();
+        $product = Product::findOrFail($productId);
 
-        $insufficientStockMessage = DB::transaction(function () use ($request, $productId, $validated): ?string {
-            $product = Product::whereKey($productId)->lockForUpdate()->firstOrFail();
+        if ($product->stok < $validated['jumlah']) {
+            return back()
+                ->withInput()
+                ->with('error', "Stok tidak mencukupi. Sisa stok: {$product->stok}.");
+        }
 
-            if ($product->stok < $validated['jumlah']) {
-                return "Stok tidak mencukupi. Sisa stok: {$product->stok}.";
-            }
-
+        DB::transaction(function () use ($request, $product, $validated) {
             $subtotal = $product->harga * $validated['jumlah'];
 
             $order = Order::create([
@@ -63,15 +66,7 @@ class OrderController extends Controller
             ]);
 
             $product->decrement('stok', $validated['jumlah']);
-
-            return null;
         });
-
-        if ($insufficientStockMessage !== null) {
-            return back()
-                ->withInput()
-                ->with('error', $insufficientStockMessage);
-        }
 
         return redirect()
             ->route('orders.index')
@@ -80,40 +75,31 @@ class OrderController extends Controller
 
     public function terima(string $id)
     {
-        $updated = DB::transaction(function () use ($id): ?Order {
-            $order = Order::whereKey($id)->lockForUpdate()->firstOrFail();
+        $order = Order::findOrFail($id);
+        Gate::authorize('process', $order);
 
-            if ($order->status !== 'menunggu') {
-                return null;
-            }
-
-            $order->update([
-                'status' => 'diterima',
-                'diterima_pada' => now(),
-            ]);
-
-            return $order;
-        });
-
-        if (! $updated) {
+        if ($order->status !== 'menunggu') {
             return back()->with('error', 'Pesanan ini sudah diproses sebelumnya.');
         }
 
-        return back()->with('success', "Pesanan #{$updated->id} berhasil diterima.");
+        $order->update([
+            'status' => 'diterima',
+            'diterima_pada' => now(),
+        ]);
+
+        return back()->with('success', "Pesanan #{$order->id} berhasil diterima.");
     }
 
     public function tolak(string $id)
     {
-        $rejected = DB::transaction(function () use ($id): ?Order {
-            $order = Order::whereKey($id)
-                ->lockForUpdate()
-                ->with('orderItems.product')
-                ->firstOrFail();
+        $order = Order::with('orderItems.product')->findOrFail($id);
+        Gate::authorize('process', $order);
 
-            if ($order->status !== 'menunggu') {
-                return null;
-            }
+        if ($order->status !== 'menunggu') {
+            return back()->with('error', 'Hanya pesanan berstatus menunggu yang bisa ditolak.');
+        }
 
+        DB::transaction(function () use ($order) {
             foreach ($order->orderItems as $item) {
                 if ($item->product) {
                     $item->product->increment('stok', $item->jumlah);
@@ -123,14 +109,8 @@ class OrderController extends Controller
             $order->update([
                 'status' => 'ditolak',
             ]);
-
-            return $order;
         });
 
-        if (! $rejected) {
-            return back()->with('error', 'Hanya pesanan berstatus menunggu yang bisa ditolak.');
-        }
-
-        return back()->with('success', "Pesanan #{$rejected->id} ditolak dan stok produk telah dikembalikan.");
+        return back()->with('success', "Pesanan #{$order->id} ditolak dan stok produk telah dikembalikan.");
     }
 }

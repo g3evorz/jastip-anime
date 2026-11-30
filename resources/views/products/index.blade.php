@@ -65,7 +65,9 @@
                         <span class="text-slate-500">{{ $product->jenis_merch }}</span>
                     </div>
 
+
                     <h2 class="text-lg font-bold text-slate-900">{{ $product->nama_produk }}</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Penjual: {{ $product->seller->name ?? '-' }}</p>
                     <p class="mt-2 text-sm text-slate-600 line-clamp-2">
                         {{ $product->deskripsi ?? 'Merchandise jastip langsung dari Jepang.' }}
                     </p>

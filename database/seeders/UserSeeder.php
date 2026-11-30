@@ -20,6 +20,15 @@ class UserSeeder extends Seeder
         );
 
         User::updateOrCreate(
+            ['email' => 'penjual2@jastip.test'],
+            [
+                'name' => 'Penjual Merch JP 02',
+                'password' => Hash::make('password'),
+                'role' => 'penjual',
+            ]
+        );
+
+        User::updateOrCreate(
             ['email' => 'pembeli@jastip.test'],
             [
                 'name' => 'Pembeli Anime',

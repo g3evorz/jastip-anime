@@ -29,22 +29,26 @@
             {{ $product->deskripsi ?? 'Tidak ada deskripsi tambahan.' }}
         </p>
 
-        @if (auth()->user()->role === 'penjual')
+        @if (auth()->user()->can('update', $product) || auth()->user()->can('delete', $product))
             <div class="mt-6 pt-4 border-t border-slate-200 flex items-center gap-3">
-                <a href="{{ route('products.edit', $product->id) }}"
-                   class="rounded-lg bg-indigo-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800">
-                    Edit Merch
-                </a>
+                @can('update', $product)
+                    <a href="{{ route('products.edit', $product->id) }}"
+                       class="rounded-lg bg-indigo-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800">
+                        Edit Merch
+                    </a>
+                @endcan
 
-                <form action="{{ route('products.destroy', $product->id) }}" method="POST"
-                      onsubmit="return confirm('Yakin ingin menghapus merch ini?');">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit"
-                            class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer">
-                        Hapus Merch
-                    </button>
-                </form>
+                @can('delete', $product)
+                    <form action="{{ route('products.destroy', $product->id) }}" method="POST"
+                          onsubmit="return confirm('Yakin ingin menghapus merch ini?');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit"
+                                class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer">
+                            Hapus Merch
+                        </button>
+                    </form>
+                @endcan
             </div>
         @endif
 
@@ -53,34 +57,42 @@
                 <h2 class="text-lg font-bold text-indigo-950 mb-4">Form Pembelian Merch</h2>
 
                 @if ($product->stok > 0)
-                    <form action="{{ route('orders.store', $product->id) }}" method="POST" class="space-y-4">
-                        @csrf
+                <form action="{{ route('orders.store', $product->id) }}" method="POST" class="space-y-4">
+                    @csrf
 
-                        <div>
-                            <label for="jumlah" class="block text-sm font-medium mb-1">Jumlah</label>
-                            <input type="number" name="jumlah" id="jumlah" value="{{ old('jumlah', 1) }}"
-                                   min="1" max="{{ $product->stok }}"
-                                   class="w-full sm:w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">
-                            @error('jumlah')
-                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                            @enderror
-                        </div>
+                    <div>
+                        <label for="jumlah" class="block text-sm font-medium mb-1">Jumlah</label>
+                        <input type="number" name="jumlah" id="jumlah" value="{{ old('jumlah', 1) }}"
+                               min="1" max="{{ $product->stok }}"
+                               class="w-full sm:w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">
+                        @error('jumlah')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                        <div>
-                            <label for="catatan_alamat" class="block text-sm font-medium mb-1">Catatan &amp; Alamat Pengiriman</label>
-                            <textarea name="catatan_alamat" id="catatan_alamat" rows="3"
-                                      placeholder="Tulis alamat lengkap dan catatan pengiriman..."
-                                      class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">{{ old('catatan_alamat') }}</textarea>
-                            @error('catatan_alamat')
-                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                            @enderror
-                        </div>
+                    <div>
+                        <label for="catatan_alamat" class="block text-sm font-medium mb-1">Catatan &amp; Alamat Pengiriman (untuk Beli Langsung)</label>
+                        <textarea name="catatan_alamat" id="catatan_alamat" rows="3"
+                                  placeholder="Tulis alamat lengkap dan catatan pengiriman..."
+                                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">{{ old('catatan_alamat') }}</textarea>
+                        @error('catatan_alamat')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
+                    <div class="flex flex-wrap items-center gap-3">
                         <button type="submit"
                                 class="rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-300 cursor-pointer">
                             Beli Sekarang
                         </button>
-                    </form>
+
+                        <button type="submit"
+                                formaction="{{ route('cart.add', $product->id) }}"
+                                class="rounded-lg bg-indigo-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800 cursor-pointer">
+                            Masukkan ke Keranjang
+                        </button>
+                    </div>
+                </form>
                 @else
                     <p class="text-sm font-medium text-rose-600">Stok produk sedang habis.</p>
                 @endif

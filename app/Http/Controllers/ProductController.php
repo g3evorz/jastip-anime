@@ -6,6 +6,7 @@ use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
@@ -71,6 +72,7 @@ class ProductController extends Controller
     public function edit(string $id)
     {
         $product = Product::findOrFail($id);
+        Gate::authorize('update', $product);
 
         return view('products.edit', compact('product'));
     }
@@ -78,6 +80,8 @@ class ProductController extends Controller
     public function update(UpdateProductRequest $request, string $id)
     {
         $product = Product::findOrFail($id);
+        Gate::authorize('update', $product);
+
         $validated = $request->validated();
 
         if ($request->hasFile('gambar')) {
@@ -97,6 +101,7 @@ class ProductController extends Controller
     public function destroy(string $id)
     {
         $product = Product::withCount('orderItems')->findOrFail($id);
+        Gate::authorize('delete', $product);
 
         if ($product->order_items_count > 0) {
             return back()->with('error', 'Produk tidak bisa dihapus karena sudah tercatat pada riwayat pesanan.');
