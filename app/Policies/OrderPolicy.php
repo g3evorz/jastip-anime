@@ -32,4 +32,14 @@ class OrderPolicy
             ->whereHas('product', fn ($query) => $query->where('seller_id', $user->id))
             ->exists();
     }
+
+    public function cancel(User $user, Order $order): bool
+    {
+        return $user->role === 'pembeli' && $order->buyer_id === $user->id;
+    }
+
+    public function complete(User $user, Order $order): bool
+    {
+        return $user->role === 'pembeli' && $order->buyer_id === $user->id;
+    }
 }

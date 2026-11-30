@@ -17,7 +17,7 @@
         @endif
     </div>
 
-    <form action="{{ route('products.index') }}" method="GET" class="mb-6 flex flex-col sm:flex-row gap-2">
+    <form action="{{ route('products.index') }}" method="GET" class="mb-6 flex flex-col lg:flex-row gap-2">
         <input type="text" name="search" value="{{ $search }}"
                placeholder="Cari Nendoroid, Frieren, Jujutsu Kaisen, Acrylic..."
                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm focus:border-indigo-600 focus:outline-none">
@@ -32,14 +32,22 @@
             @endforeach
         </select>
 
+        <select name="sort"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none">
+            <option value="latest" {{ $sort === 'latest' ? 'selected' : '' }}>Urutkan: Terbaru</option>
+            <option value="price_asc" {{ $sort === 'price_asc' ? 'selected' : '' }}>Harga: Terendah</option>
+            <option value="price_desc" {{ $sort === 'price_desc' ? 'selected' : '' }}>Harga: Tertinggi</option>
+            <option value="stock_desc" {{ $sort === 'stock_desc' ? 'selected' : '' }}>Stok: Terbanyak</option>
+        </select>
+
         <button type="submit"
-                class="rounded-lg bg-indigo-900 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-800 cursor-pointer">
-            Cari
+                class="rounded-lg bg-indigo-900 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-800 cursor-pointer shrink-0">
+            Terapkan
         </button>
 
-        @if ($search || $jenis)
+        @if ($search || $jenis || ($sort && $sort !== 'latest'))
             <a href="{{ route('products.index') }}"
-               class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 flex items-center justify-center">
+               class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0">
                 Reset
             </a>
         @endif
@@ -65,7 +73,6 @@
                         <span class="text-slate-500">{{ $product->jenis_merch }}</span>
                     </div>
 
-
                     <h2 class="text-lg font-bold text-slate-900">{{ $product->nama_produk }}</h2>
                     <p class="text-xs text-slate-500 mt-0.5">Penjual: {{ $product->seller->name ?? '-' }}</p>
                     <p class="mt-2 text-sm text-slate-600 line-clamp-2">
@@ -78,7 +85,19 @@
                         <div class="text-base font-bold text-indigo-950">
                             Rp {{ number_format($product->harga, 0, ',', '.') }}
                         </div>
-                        <div class="text-xs text-slate-500">Stok: {{ $product->stok }}</div>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span class="text-xs text-slate-500">Stok: {{ $product->stok }}</span>
+
+                            @if ($product->stok <= 0)
+                                <span class="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                                    Habis
+                                </span>
+                            @elseif ($product->stok <= 3)
+                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                                    Stok Menipis
+                                </span>
+                            @endif
+                        </div>
                     </div>
 
                     <a href="{{ route('products.show', $product->id) }}"

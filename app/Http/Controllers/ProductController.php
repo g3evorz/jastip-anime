@@ -15,6 +15,7 @@ class ProductController extends Controller
     {
         $search = $request->query('search');
         $jenis = $request->query('jenis');
+        $sort = $request->query('sort') ?: 'latest';
 
         $jenisList = Product::select('jenis_merch')
             ->distinct()
@@ -31,12 +32,20 @@ class ProductController extends Controller
             })
             ->when($jenis, function ($query, $jenisMerch) {
                 $query->where('jenis_merch', $jenisMerch);
-            })
-            ->latest()
+            });
+
+        match ($sort) {
+            'price_asc' => $products->orderBy('harga', 'asc'),
+            'price_desc' => $products->orderBy('harga', 'desc'),
+            'stock_desc' => $products->orderBy('stok', 'desc'),
+            default => $products->latest(),
+        };
+
+        $products = $products
             ->paginate(9)
             ->appends($request->query());
 
-        return view('products.index', compact('products', 'search', 'jenis', 'jenisList'));
+        return view('products.index', compact('products', 'search', 'jenis', 'jenisList', 'sort'));
     }
 
     public function create()

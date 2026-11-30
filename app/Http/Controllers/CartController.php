@@ -125,36 +125,37 @@ class CartController extends Controller
             return redirect()->route('cart.index')->with('error', 'Keranjang belanja masih kosong.');
         }
 
-        $productIds = array_keys($cart);
-        $products = Product::whereIn('id', $productIds)->get()->keyBy('id');
+        $checkoutError = DB::transaction(function () use ($request, $cart, $validated): ?string {
+            $productIds = array_keys($cart);
+            $products = Product::whereIn('id', $productIds)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
-        foreach ($cart as $productId => $qty) {
-            $product = $products->get((int) $productId);
-            $jumlah = (int) $qty;
+            foreach ($cart as $productId => $qty) {
+                $product = $products->get((int) $productId);
+                $jumlah = (int) $qty;
 
-            if (! $product || $jumlah < 1) {
-                return redirect()->route('cart.index')->with('error', 'Ada item tidak valid di keranjang.');
+                if (! $product || $jumlah < 1) {
+                    return 'Ada item tidak valid di keranjang.';
+                }
+
+                if ($product->stok < $jumlah) {
+                    return "Stok \"{$product->nama_produk}\" tidak cukup (tersisa {$product->stok}).";
+                }
             }
 
-            if ($product->stok < $jumlah) {
-                return redirect()
-                    ->route('cart.index')
-                    ->with('error', "Stok \"{$product->nama_produk}\" tidak cukup (tersisa {$product->stok}).");
+            // Kelompokkan item berdasarkan seller_id agar pesanan per penjual tetap terisolasi
+            $itemsBySeller = [];
+            foreach ($cart as $productId => $qty) {
+                $product = $products->get((int) $productId);
+                $itemsBySeller[$product->seller_id][] = [
+                    'product' => $product,
+                    'jumlah' => (int) $qty,
+                ];
             }
-        }
 
-        // Kelompokkan item berdasarkan seller_id agar pesanan per penjual tetap terisolasi
-        $itemsBySeller = [];
-        foreach ($cart as $productId => $qty) {
-            $product = $products->get((int) $productId);
-            $itemsBySeller[$product->seller_id][] = [
-                'product' => $product,
-                'jumlah' => (int) $qty,
-            ];
-        }
-
-        DB::transaction(function () use ($request, $itemsBySeller, $validated) {
-            foreach ($itemsBySeller as $sellerId => $sellerItems) {
+            foreach ($itemsBySeller as $sellerItems) {
                 $totalOrder = 0;
                 foreach ($sellerItems as $entry) {
                     $totalOrder += $entry['product']->harga * $entry['jumlah'];
@@ -181,7 +182,15 @@ class CartController extends Controller
                     $product->decrement('stok', $jumlah);
                 }
             }
+
+            return null;
         });
+
+        if ($checkoutError) {
+            return redirect()
+                ->route('cart.index')
+                ->with('error', $checkoutError);
+        }
 
         $request->session()->forget('cart');
 

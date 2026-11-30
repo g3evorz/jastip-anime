@@ -15,6 +15,14 @@ Route::middleware(['auth'])->group(function () {
         return redirect()->route('products.index');
     })->name('home');
 
+    Route::patch('/orders/{id}/batalkan', [OrderController::class, 'batalkan'])
+        ->middleware(['role:pembeli'])
+        ->name('orders.batalkan');
+
+    Route::patch('/orders/{id}/selesai', [OrderController::class, 'selesai'])
+        ->middleware(['role:pembeli'])
+        ->name('orders.selesai');
+
     Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 
     Route::middleware(['role:penjual'])->group(function () {

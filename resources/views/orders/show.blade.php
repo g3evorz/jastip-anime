@@ -9,8 +9,9 @@
         <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
             <h1 class="text-2xl font-bold text-indigo-950">Detail Pesanan #{{ $order->id }}</h1>
             <span class="rounded-full px-3 py-1 text-xs font-semibold
-                @if ($order->status === 'diterima') bg-emerald-100 text-emerald-800
-                @elseif ($order->status === 'ditolak') bg-rose-100 text-rose-800
+                @if ($order->status === 'selesai') bg-indigo-100 text-indigo-800
+                @elseif ($order->status === 'diterima') bg-emerald-100 text-emerald-800
+                @elseif (in_array($order->status, ['ditolak', 'dibatalkan'])) bg-rose-100 text-rose-800
                 @else bg-amber-100 text-amber-800 @endif">
                 {{ ucfirst($order->status) }}
             </span>
@@ -72,6 +73,34 @@
                 <span>Rp {{ number_format($order->total_harga, 0, ',', '.') }}</span>
             </div>
         </div>
+
+        @if (auth()->user()->role === 'pembeli' && in_array($order->status, ['menunggu', 'diterima']))
+            <div class="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-3">
+                @if ($order->status === 'menunggu')
+                    <form action="{{ route('orders.batalkan', $order->id) }}" method="POST"
+                          onsubmit="return confirm('Batalkan pesanan ini dan kembalikan stok?');">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit"
+                                class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer">
+                            Batalkan Pesanan
+                        </button>
+                    </form>
+                @endif
+
+                @if ($order->status === 'diterima')
+                    <form action="{{ route('orders.selesai', $order->id) }}" method="POST"
+                          onsubmit="return confirm('Konfirmasi bahwa pesanan ini sudah diterima dan selesai?');">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit"
+                                class="rounded-lg bg-indigo-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 cursor-pointer">
+                            Konfirmasi Selesai
+                        </button>
+                    </form>
+                @endif
+            </div>
+        @endif
 
         @if (auth()->user()->role === 'penjual' && $order->status === 'menunggu')
             <div class="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-3">
